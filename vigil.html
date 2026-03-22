@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vigil — Digital Control Room</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#ffffff;--bg2:#f5f5f5;--bg3:#ebebeb;
+  --black:#0a0a0a;--black2:#1a1a1a;--black3:#2a2a2a;
+  --line:#d0d0d0;--line-soft:#e5e5e5;--muted:#888;--dim:#bbb;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--black);font-family:'Barlow Condensed',sans-serif;font-weight:400;min-height:100vh;}
+.screen{display:none;min-height:100vh;}
+.screen.active{display:block;}
+
+/* LOGIN */
+#screen-login{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fff;position:relative;overflow:hidden;}
+#screen-login::before{content:'VIGIL';position:absolute;bottom:-30px;left:-10px;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:13vw;letter-spacing:0.05em;color:rgba(0,0,0,0.04);white-space:nowrap;pointer-events:none;user-select:none;}
+.login-wrap{width:400px;position:relative;z-index:1;animation:fadeUp 0.45s ease both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.login-eyebrow{font-size:0.54rem;letter-spacing:0.35em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+.login-title{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:2.4rem;letter-spacing:0.08em;text-transform:uppercase;line-height:1;}
+.login-rule{width:40px;height:2px;background:var(--black);margin:14px 0 8px;}
+.login-desc{font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin-bottom:32px;}
+.login-toggle{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);margin-bottom:22px;}
+.ltt{padding:11px;text-align:center;font-size:0.58rem;letter-spacing:0.2em;text-transform:uppercase;cursor:pointer;color:var(--muted);background:transparent;border:none;border-right:1px solid var(--line);transition:all 0.2s;font-family:'Barlow Condensed',sans-serif;}
+.ltt:last-child{border-right:none;}
+.ltt.active{background:var(--black);color:#fff;font-weight:700;}
+.lf{display:flex;flex-direction:column;gap:5px;margin-bottom:13px;}
+.lf label{font-size:0.54rem;letter-spacing:0.22em;text-transform:uppercase;color:var(--muted);}
+.lf input,.lf select{background:#fff;border:1px solid var(--line);color:var(--black);font-family:'Barlow Condensed',sans-serif;font-size:0.95rem;padding:11px 13px;outline:none;transition:border-color 0.2s;-webkit-appearance:none;border-radius:0;width:100%;}
+.lf input:focus,.lf select:focus{border-color:var(--black);}
+.lf select option{background:#fff;}
+.login-err{font-size:0.62rem;letter-spacing:0.1em;color:#c00;margin-bottom:8px;min-height:16px;}
+.login-btn{width:100%;background:var(--black);color:#fff;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:0.65rem;letter-spacing:0.25em;text-transform:uppercase;padding:14px;border:none;cursor:pointer;transition:background 0.2s;}
+.login-btn:hover{background:var(--black2);}
+.login-hint{font-size:0.5rem;letter-spacing:0.12em;color:var(--dim);margin-top:16px;text-transform:uppercase;}
+
+/* HEADER */
+header{background:#fff;border-bottom:2px solid var(--black);height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:200;}
+.logo{display:flex;align-items:center;gap:12px;}
+.logo-mark{width:28px;height:28px;border:2px solid var(--black);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.logo-text{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:0.22em;text-transform:uppercase;}
+.hdiv{width:1px;height:22px;background:var(--line);}
+.hsubtitle{font-size:0.58rem;letter-spacing:0.22em;text-transform:uppercase;color:var(--muted);}
+.hright{display:flex;align-items:center;gap:8px;}
+.hclock{font-family:'Share Tech Mono',monospace;font-size:0.82rem;letter-spacing:0.1em;padding:5px 12px;border:1px solid var(--line);background:var(--bg2);}
+.hbtn{font-family:'Barlow Condensed',sans-serif;font-size:0.6rem;letter-spacing:0.18em;text-transform:uppercase;padding:7px 15px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--muted);transition:all 0.2s;}
+.hbtn:hover{border-color:var(--black);color:var(--black);}
+.hbtn.primary{background:var(--black);color:#fff;border-color:var(--black);font-weight:700;}
+.hbtn.primary:hover{background:var(--black2);}
+.huser{font-size:0.58rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);padding:6px 12px;border:1px solid var(--line);}
+.huser strong{color:var(--black);}
+
+/* STATS STRIP */
+.stats-strip{display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-bottom:1px solid var(--line);}
+.stat-box{padding:13px 18px;border-right:1px solid var(--line);}
+.stat-box:last-child{border-right:none;}
+.stat-lbl{font-size:0.53rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;display:flex;align-items:center;gap:5px;}
+.sdot{width:5px;height:5px;border-radius:50%;background:var(--black);}
+.stat-num{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.75rem;line-height:1;color:var(--black);}
+.stat-sub{font-size:0.5rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim);margin-top:2px;}
+
+/* TABS */
+.tabs-bar{display:flex;background:#fff;border-bottom:1px solid var(--line);padding:0 28px;}
+.tab-btn{font-size:0.6rem;letter-spacing:0.16em;text-transform:uppercase;padding:12px 16px;cursor:pointer;color:var(--muted);border:none;border-bottom:2px solid transparent;background:none;transition:all 0.2s;font-family:'Barlow Condensed',sans-serif;}
+.tab-btn:hover{color:var(--black);}
+.tab-btn.active{color:var(--black);border-bottom-color:var(--black);font-weight:600;}
+
+/* VIEWS */
+.op-view{display:none;padding:26px;}
+.op-view.active{display:block;}
+
+/* SECTION HEADER */
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--line);}
+.sec-title{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:0.12em;text-transform:uppercase;}
+.sec-sub{font-size:0.54rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);margin-top:3px;}
+
+/* TEAMS GRID */
+.teams-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:26px;}
+.team-card{background:#fff;padding:20px 20px 18px;cursor:pointer;transition:background 0.15s;position:relative;}
+.team-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--black);}
+.team-card:hover{background:var(--bg2);}
+.tc-tag{font-size:0.48rem;letter-spacing:0.3em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
+.tc-name{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.1rem;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:13px;}
+.tc-stats{display:flex;gap:7px;flex-wrap:wrap;}
+.pill{font-size:0.5rem;letter-spacing:0.14em;text-transform:uppercase;padding:3px 9px;border:1px solid var(--line);color:var(--muted);}
+.pill.dark{border-color:var(--black);color:var(--black);background:var(--bg2);font-weight:600;}
+.pill.mid{border-color:#999;color:#555;background:var(--bg3);}
+.tc-cta{font-size:0.5rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);margin-top:11px;}
+.team-card:hover .tc-cta{color:var(--black);}
+
+/* CLIENTS GRID */
+.clients-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:26px;}
+.client-card{background:#fff;padding:24px 22px 20px;cursor:pointer;transition:background 0.15s;position:relative;}
+.client-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--black);}
+.client-card:hover{background:var(--bg2);}
+.client-card.inactive{opacity:0.45;cursor:default;}
+.client-card.inactive:hover{background:#fff;}
+.client-card-tag{font-size:0.46rem;letter-spacing:0.3em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.client-card-name{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.6rem;letter-spacing:0.08em;text-transform:uppercase;line-height:1;margin-bottom:5px;}
+.client-card-ind{font-size:0.54rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin-bottom:16px;}
+.client-card-stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.client-card-teams{font-size:0.5rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim);margin-bottom:12px;}
+.client-card-cta{font-size:0.5rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);}
+.client-card:hover .client-card-cta{color:var(--black);}
+.back-btn{font-size:0.56rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);cursor:pointer;padding:0;border:none;background:transparent;font-family:'Barlow Condensed',sans-serif;transition:color 0.2s;}
+.back-btn:hover{color:var(--black);}
+
+/* DATA TABLE */
+.data-table{width:100%;border-collapse:collapse;border:1px solid var(--line);}
+.data-table thead tr{background:var(--bg2);border-bottom:1px solid var(--line);}
+.data-table th{font-size:0.52rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);padding:10px 14px;text-align:left;font-weight:500;border-right:1px solid var(--line);white-space:nowrap;}
+.data-table th:last-child{border-right:none;}
+.data-table tbody tr{border-bottom:1px solid var(--line-soft);transition:background 0.12s;}
+.data-table tbody tr:hover{background:var(--bg2);}
+.data-table td{padding:11px 14px;border-right:1px solid var(--line-soft);vertical-align:middle;font-size:0.82rem;}
+.data-table td:last-child{border-right:none;}
+.pcell{display:flex;align-items:center;gap:9px;}
+.pavatar{width:30px;height:30px;border:1px solid var(--line);background:var(--bg2);display:flex;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:0.6rem;flex-shrink:0;}
+.pname{font-family:'Rajdhani',sans-serif;font-weight:600;font-size:0.88rem;letter-spacing:0.04em;display:block;}
+.prole{font-size:0.52rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);}
+.mono{font-family:'Share Tech Mono',monospace;font-size:0.72rem;letter-spacing:0.04em;}
+.sbadge{display:inline-flex;align-items:center;font-size:0.52rem;letter-spacing:0.15em;text-transform:uppercase;padding:3px 9px;border:1px solid;white-space:nowrap;}
+.s-on{color:var(--black);border-color:var(--black);background:var(--bg2);font-weight:600;}
+.s-off{color:var(--muted);border-color:var(--line);}
+.s-leave{color:#555;border-color:#999;background:var(--bg3);}
+.s-standby{color:#333;border-color:#888;background:var(--bg2);font-style:italic;}
+.rpc-ok{color:var(--black);}
+.rpc-warn{color:#333;font-weight:700;}
+.rpc-urgent{color:#000;font-weight:700;text-decoration:underline;}
+
+/* TEAM FILTER */
+.team-filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+.tf-btn{font-size:0.54rem;letter-spacing:0.16em;text-transform:uppercase;padding:5px 13px;border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer;transition:all 0.2s;font-family:'Barlow Condensed',sans-serif;}
+.tf-btn:hover,.tf-btn.active{border-color:var(--black);color:var(--black);background:var(--bg2);}
+
+/* DAILY */
+.daily-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.daily-lbl{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.05rem;letter-spacing:0.08em;}
+.daily-sub{font-size:0.54rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);margin-top:2px;}
+.dnav{display:flex;gap:6px;}
+.dnav button{background:#fff;border:1px solid var(--line);color:var(--muted);padding:6px 13px;cursor:pointer;font-size:0.56rem;letter-spacing:0.14em;text-transform:uppercase;transition:all 0.2s;font-family:'Barlow Condensed',sans-serif;}
+.dnav button:hover{border-color:var(--black);color:var(--black);}
+.dnav .today-btn{border-color:var(--black);color:var(--black);font-weight:600;}
+
+/* CALENDAR */
+.cal-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.cal-title{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.05rem;letter-spacing:0.1em;text-transform:uppercase;}
+.cal-nav button{background:#fff;border:1px solid var(--line);color:var(--muted);padding:6px 13px;cursor:pointer;font-size:0.56rem;letter-spacing:0.14em;text-transform:uppercase;transition:all 0.2s;font-family:'Barlow Condensed',sans-serif;margin-left:5px;}
+.cal-nav button:hover{border-color:var(--black);color:var(--black);}
+.cal-legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px;}
+.cl-item{display:flex;align-items:center;gap:6px;font-size:0.52rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);}
+.cl-sw{width:14px;height:14px;border:1px solid;}
+.cal-scroll{overflow-x:auto;}
+.cal-table{border-collapse:collapse;border:1px solid var(--line);min-width:800px;width:100%;}
+.cal-table th{background:var(--bg2);font-size:0.48rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);padding:7px 3px;text-align:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:28px;}
+.cal-table th.phdr{text-align:left;padding:7px 13px;min-width:155px;}
+.cal-table th.today-h{background:var(--black);color:#fff;}
+.cal-table td{border-right:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);text-align:center;vertical-align:middle;height:38px;}
+.cal-table td.ptd{text-align:left;padding:7px 13px;background:var(--bg2);border-right:1px solid var(--line);white-space:nowrap;}
+.cal-table td.today-td{background:rgba(0,0,0,0.025);}
+.scell{width:20px;height:20px;margin:0 auto;display:flex;align-items:center;justify-content:center;font-family:'Share Tech Mono',monospace;font-size:0.44rem;font-weight:700;cursor:pointer;transition:transform 0.15s;border:1px solid;}
+.scell:hover{transform:scale(1.2);}
+.sc-on{background:var(--black);border-color:var(--black);color:#fff;}
+.sc-off{background:transparent;border-color:var(--line);color:var(--dim);}
+.sc-leave{background:var(--bg3);border-color:#aaa;color:#555;}
+.sc-standby{background:var(--bg2);border-color:#888;color:#444;}
+
+/* ANNOUNCEMENTS */
+.ann-form{background:var(--bg2);border:1px solid var(--line);padding:18px;margin-bottom:18px;display:none;}
+.ann-form.open{display:block;}
+.ann-type-btn{padding:10px;text-align:center;font-size:0.56rem;letter-spacing:0.18em;text-transform:uppercase;cursor:pointer;color:var(--muted);background:#fff;border:none;border-right:1px solid var(--line);transition:all 0.2s;font-family:'Barlow Condensed',sans-serif;width:100%;}
+.ann-type-btn:last-child{border-right:none;}
+.ann-type-btn.active{background:var(--black);color:#fff;font-weight:700;}
+.ann-list{display:flex;flex-direction:column;gap:1px;background:var(--line);}
+.ann-item{background:#fff;padding:16px 20px;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:start;}
+.ann-date{font-family:'Share Tech Mono',monospace;font-size:0.58rem;color:var(--muted);white-space:nowrap;padding-top:2px;}
+.ann-title{font-family:'Rajdhani',sans-serif;font-weight:600;font-size:0.9rem;letter-spacing:0.05em;margin-bottom:5px;}
+.ann-text{font-size:0.72rem;color:var(--muted);line-height:1.5;}
+.ann-team-tag{font-size:0.48rem;letter-spacing:0.18em;text-transform:uppercase;padding:3px 9px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;align-self:start;}
+
+/* ALERT STRIP */
+.alert-strip{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--black);padding:11px 17px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:14px;}
+.alert-strip.urgent{background:var(--bg3);}
+.alert-info{font-size:0.7rem;color:var(--black3);}
+.alert-info strong{font-family:'Rajdhani',sans-serif;font-size:0.88rem;letter-spacing:0.04em;}
+.alert-days{font-family:'Share Tech Mono',monospace;font-size:0.8rem;font-weight:700;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;z-index:500;background:rgba(255,255,255,0.88);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:#fff;border:1px solid var(--black);border-top:3px solid var(--black);width:460px;padding:28px;animation:su 0.2s ease;max-height:90vh;overflow-y:auto;}
+@keyframes su{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.modal-title{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--line);}
+.mf{display:flex;flex-direction:column;gap:5px;margin-bottom:13px;}
+.mf label{font-size:0.52rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);}
+.mf input,.mf select,.mf textarea{background:#fff;border:1px solid var(--line);color:var(--black);font-family:'Barlow Condensed',sans-serif;font-size:0.9rem;padding:9px 12px;outline:none;transition:border-color 0.2s;-webkit-appearance:none;border-radius:0;width:100%;}
+.mf input:focus,.mf select:focus,.mf textarea:focus{border-color:var(--black);}
+.mf select option{background:#fff;}
+.mf textarea{resize:vertical;min-height:75px;font-size:0.82rem;}
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.mactions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;padding-top:14px;border-top:1px solid var(--line);}
+.mbtn{font-family:'Barlow Condensed',sans-serif;font-size:0.58rem;letter-spacing:0.16em;text-transform:uppercase;padding:9px 18px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--muted);transition:all 0.2s;}
+.mbtn:hover{border-color:var(--black);color:var(--black);}
+.mbtn.ok{background:var(--black);color:#fff;border-color:var(--black);font-weight:700;}
+.mbtn.ok:hover{background:var(--black2);}
+.mbtn.del{border-color:#ccc;color:#aaa;}
+.mbtn.del:hover{border-color:var(--black);color:var(--black);}
+
+/* PILOT SCREEN */
+.pilot-hdr-strip{background:var(--bg2);border-bottom:1px solid var(--line);padding:20px 28px;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;}
+.ph-name{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.5rem;letter-spacing:0.1em;text-transform:uppercase;}
+.ph-meta{font-size:0.6rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);margin-top:4px;}
+.ph-rpc{text-align:right;}
+.ph-rpc-lbl{font-size:0.5rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
+.ph-rpc-date{font-family:'Share Tech Mono',monospace;font-size:1rem;font-weight:700;}
+.ph-rpc-days{font-size:0.58rem;letter-spacing:0.1em;text-transform:uppercase;margin-top:2px;color:var(--muted);}
+.ph-rpc-days.warn{color:var(--black);font-weight:700;}
+
+.rpc-banner{padding:10px 28px;background:var(--bg3);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;display:none;}
+.rpc-banner.show{display:flex;}
+
+.pilot-body{padding:26px;display:grid;grid-template-columns:1fr 275px;gap:22px;}
+@media(max-width:880px){.pilot-body{grid-template-columns:1fr;}}
+
+.pilot-months{display:flex;flex-direction:column;gap:22px;}
+.month-block{border:1px solid var(--line);}
+.month-block-hdr{background:var(--black);color:#fff;padding:10px 14px;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:0.82rem;letter-spacing:0.14em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;}
+.month-block-hdr span{font-size:0.52rem;opacity:0.55;font-weight:400;letter-spacing:0.12em;}
+.month-dow{display:grid;grid-template-columns:repeat(7,1fr);background:var(--bg2);border-bottom:1px solid var(--line);}
+.month-dow div{font-size:0.48rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);padding:6px 0;text-align:center;border-right:1px solid var(--line);}
+.month-dow div:last-child{border-right:none;}
+.month-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--line);padding:1px;}
+.day-cell{background:#fff;min-height:50px;padding:5px;}
+.day-cell.om{background:var(--bg2);}
+.day-cell.is-on{background:var(--black);}
+.day-cell.is-leave{background:var(--bg3);}
+.day-cell.is-standby{background:var(--bg2);}
+.day-cell.today-c{outline:2px solid var(--black);outline-offset:-2px;}
+.day-cell.is-on.today-c{outline-color:#fff;}
+.day-num{font-family:'Share Tech Mono',monospace;font-size:0.58rem;color:var(--muted);}
+.day-cell.is-on .day-num{color:rgba(255,255,255,0.5);}
+.day-cell.om .day-num{opacity:0.25;}
+.day-lbl{font-size:0.46rem;letter-spacing:0.12em;text-transform:uppercase;margin-top:4px;color:var(--dim);}
+.day-cell.is-on .day-lbl{color:rgba(255,255,255,0.85);}
+.day-cell.is-leave .day-lbl{color:#555;}
+
+.sidebar-cards{display:flex;flex-direction:column;gap:14px;}
+.scard{border:1px solid var(--line);}
+.scard-hdr{background:var(--bg2);border-bottom:1px solid var(--line);padding:9px 14px;font-size:0.54rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);}
+.scard-body{padding:14px;}
+.sum-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line-soft);font-size:0.7rem;}
+.sum-row:last-child{border-bottom:none;}
+.sum-lbl{color:var(--muted);font-size:0.56rem;letter-spacing:0.1em;text-transform:uppercase;}
+.sum-val{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:0.9rem;}
+.p-ann{border-bottom:1px solid var(--line-soft);padding:11px 14px;}
+.p-ann:last-child{border-bottom:none;}
+.p-ann-title{font-family:'Rajdhani',sans-serif;font-weight:600;font-size:0.82rem;margin-bottom:4px;}
+.p-ann-text{font-size:0.68rem;color:var(--muted);line-height:1.5;}
+.p-ann-date{font-size:0.48rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--dim);margin-top:4px;}
+
+.empty-state{padding:36px;text-align:center;color:var(--dim);font-size:0.62rem;letter-spacing:0.2em;text-transform:uppercase;}
+
+/* CLOCK IN */
+.clockin-btn{background:var(--black);color:#fff;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;padding:12px 22px;border:none;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:8px;}
+.clockin-btn:hover{background:var(--black2);}
+.clockin-btn::before{content:'';width:8px;height:8px;border-radius:50%;background:#fff;display:inline-block;}
+.clocked-in-badge{display:flex;align-items:center;gap:8px;font-size:0.62rem;letter-spacing:0.18em;text-transform:uppercase;padding:10px 18px;border:1px solid var(--black);background:var(--bg2);}
+.clocked-in-badge::before{content:'✓';font-size:0.9rem;font-weight:700;}
+.clocked-in-time{font-family:'Share Tech Mono',monospace;font-size:0.7rem;color:var(--muted);}
+.s-onsite{color:var(--black);border-color:var(--black);background:var(--black);color:#fff;font-weight:700;}
+.day-cell.is-on.clocked-in::after{content:'✓';position:absolute;bottom:4px;right:4px;font-size:0.65rem;color:rgba(255,255,255,0.9);font-weight:700;}
+.day-cell{position:relative;}
+
+/* WIZARD */
+.wiz-step{flex:1;padding:10px 14px;display:flex;align-items:center;gap:8px;border-right:1px solid var(--line);background:#fff;transition:background 0.2s;}
+.wiz-step:last-child{border-right:none;}
+.wiz-step.active{background:var(--black);}
+.wiz-num{width:20px;height:20px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:'Share Tech Mono',monospace;font-size:0.6rem;flex-shrink:0;color:var(--muted);}
+.wiz-step.active .wiz-num{border-color:#fff;color:#fff;}
+.wiz-lbl{font-size:0.56rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--muted);}
+.wiz-step.active .wiz-lbl{color:#fff;}
+.wiz-step.done{background:var(--bg2);}
+.wiz-step.done .wiz-num{border-color:var(--black);color:var(--black);}
+.wiz-step.done .wiz-lbl{color:var(--black);}
+.wiz-site-tag{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg2);border:1px solid var(--line);font-size:0.72rem;}
+.wiz-site-tag button{background:transparent;border:none;cursor:pointer;color:var(--muted);font-size:0.7rem;padding:0 4px;}
+.wiz-site-tag button:hover{color:var(--black);}
+.wiz-pilot-tag{padding:8px 12px;background:var(--bg2);border:1px solid var(--line);font-size:0.7rem;display:flex;justify-content:space-between;align-items:center;}
+.wiz-pilot-tag button{background:transparent;border:none;cursor:pointer;color:var(--muted);font-size:0.7rem;padding:0 4px;}
+.wiz-pilot-tag button:hover{color:var(--black);}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;z-index:600;background:var(--black);color:#fff;border-left:3px solid #fff;padding:11px 18px;font-size:0.62rem;letter-spacing:0.14em;text-transform:uppercase;opacity:0;transform:translateY(8px);transition:all 0.3s;pointer-events:none;}
+.toast.show{opacity:1;transform:translateY(0);}
+
+@media(max-width:700px){.stats-strip{grid-template-columns:repeat(2,1fr);}.teams-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- LOGIN -->
+<div class="screen active" id="screen-login" style="display:flex;">
+  <div class="login-wrap">
+    <div class="login-eyebrow">Digital Control Room</div>
+    <div class="login-title">Vigil</div>
+    <div class="login-rule"></div>
+    <div class="login-desc">Aviation Operations Platform</div>
+    <div class="login-toggle">
+      <button class="ltt active" onclick="setLT('operator',this)">Control Room Operator</button>
+      <button class="ltt" onclick="setLT('pilot',this)">Pilot Login</button>
+    </div>
+    <div id="op-fields">
+      <div class="lf"><label>Username</label><input type="text" id="op-u" value="operator"></div>
+      <div class="lf"><label>Password</label><input type="password" id="op-p" value="admin123"></div>
+    </div>
+    <div id="pilot-fields" style="display:none;">
+      <div class="lf"><label>Client</label>
+        <select id="pl-client"><option value="">— Select client —</option><option>Seriti</option><option>Eskom</option></select>
+      </div>
+      <div class="lf"><label>Team</label>
+        <select id="pl-team"><option value="">— Select your team —</option><option>Khutala</option><option>New Vaal</option><option>MMS</option><option>Klipspruit</option></select>
+      </div>
+      <div class="lf"><label>Username (First name + Surname, e.g. John Smith)</label><input type="text" id="pl-u" placeholder="First name Surname"></div>
+      <div class="lf"><label>Password (First 6 digits of ID number)</label><input type="password" id="pl-p" placeholder="e.g. 900101" maxlength="6"></div>
+    </div>
+    <div class="login-err" id="login-err"></div>
+    <button class="login-btn" onclick="doLogin()">Access System →</button>
+    <div class="login-hint">Vigil Pty Ltd · Confidential · Authorised Personnel Only</div>
+  </div>
+</div>
+
+<!-- OPERATOR -->
+<div class="screen" id="screen-operator">
+  <header>
+    <div class="logo">
+      <div class="logo-mark"><svg width="14" height="14" viewBox="0 0 14 14"><polygon points="7,1 13,4 13,10 7,13 1,10 1,4" fill="none" stroke="#0a0a0a" stroke-width="1.2"/><circle cx="7" cy="7" r="2" fill="#0a0a0a"/></svg></div>
+      <span class="logo-text">Vigil</span>
+      <div class="hdiv"></div>
+      <span class="hsubtitle">Control Room</span>
+    </div>
+    <div class="hright">
+      <div class="hclock" id="clock-op">00:00:00</div>
+      <span class="huser">Logged in as <strong>Control Room Operator</strong></span>
+      <button class="hbtn" onclick="doLogout()">Logout</button>
+    </div>
+  </header>
+  <div class="stats-strip">
+    <div class="stat-box"><div class="stat-lbl"><div class="sdot"></div>Total Pilots</div><div class="stat-num" id="s-total">0</div><div class="stat-sub" id="s-total-sub">All clients</div></div>
+    <div class="stat-box"><div class="stat-lbl"><div class="sdot"></div>On Shift Today</div><div class="stat-num" id="s-on">0</div><div class="stat-sub">Scheduled</div></div>
+    <div class="stat-box"><div class="stat-lbl"><div class="sdot" style="background:var(--dim);"></div>Off Duty</div><div class="stat-num" id="s-off">0</div><div class="stat-sub">Rest day</div></div>
+    <div class="stat-box"><div class="stat-lbl"><div class="sdot" style="background:#888;"></div>On Leave</div><div class="stat-num" id="s-leave">0</div><div class="stat-sub">Annual / sick</div></div>
+    <div class="stat-box"><div class="stat-lbl"><div class="sdot" style="background:#555;"></div>RPC Expiring</div><div class="stat-num" id="s-rpc">0</div><div class="stat-sub">Within 90 days</div></div>
+  </div>
+  <div class="tabs-bar">
+    <button class="tab-btn active" onclick="switchTab('overview',this)">Overview</button>
+    <button class="tab-btn" onclick="switchTab('daily',this)">Daily Roster</button>
+    <button class="tab-btn" onclick="switchTab('calendar',this)">30-Day Calendar</button>
+    <button class="tab-btn" onclick="switchTab('rpc',this)">RPC Tracker</button>
+    <button class="tab-btn" onclick="switchTab('announcements',this)">Announcements</button>
+    <button class="tab-btn" onclick="switchTab('pilots',this)">Manage Pilots</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="op-view active" id="view-overview">
+    <!-- TOP-LEVEL: all clients -->
+    <div id="ov-clients-view">
+      <div class="sec-hdr">
+        <div><div class="sec-title">Overview</div><div class="sec-sub" id="ov-date">—</div></div>
+        <div style="display:flex;gap:8px;">
+          <button class="hbtn" onclick="openAddClient()">+ Add Client</button>
+          <button class="hbtn primary" onclick="openAdd()">+ Add Pilot</button>
+        </div>
+      </div>
+      <div class="clients-grid" id="clients-grid"></div>
+    </div>
+    <!-- DRILLED: single client teams -->
+    <div id="ov-client-drill" style="display:none;">
+      <div class="sec-hdr">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <button class="back-btn" onclick="backToClients()">← All Clients</button>
+          <div class="hdiv"></div>
+          <div><div class="sec-title" id="drill-client-name">—</div><div class="sec-sub" id="drill-client-sub">—</div></div>
+        </div>
+        <button class="hbtn primary" onclick="openAdd()">+ Add Pilot</button>
+      </div>
+      <div class="teams-grid" id="teams-grid"></div>
+      <div class="sec-hdr"><div><div class="sec-title">RPC Alerts</div><div class="sec-sub">Expiring within 90 days</div></div></div>
+      <div id="drill-rpc-alerts"></div>
+    </div>
+  </div>
+
+  <!-- DAILY -->
+  <div class="op-view" id="view-daily">
+    <div class="daily-bar">
+      <div><div class="daily-lbl" id="daily-lbl">—</div><div class="daily-sub">Shift 18:00–02:00 · 4-on/4-off rotation</div></div>
+      <div class="dnav">
+        <button onclick="chDay(-1)">◀ Prev</button>
+        <button class="today-btn" onclick="goToday()">Today</button>
+        <button onclick="chDay(1)">Next ▶</button>
+      </div>
+    </div>
+    <div class="team-filter" id="daily-filter"></div>
+    <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Pilot</th><th>Team</th><th>Status</th><th>Drone Reg</th><th>Site</th><th>Shift Start</th><th>Shift End</th><th>Override</th></tr></thead><tbody id="daily-body"></tbody></table></div>
+  </div>
+
+  <!-- CALENDAR -->
+  <div class="op-view" id="view-calendar">
+    <div class="cal-bar">
+      <div><div class="cal-title" id="cal-title">—</div><div style="font-size:0.52rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);margin-top:3px;">4-on / 4-off · click any cell to override</div></div>
+      <div class="cal-nav">
+        <button onclick="chCal(-1)">◀ Prev</button>
+        <button onclick="goCal()" style="border-color:var(--black);color:var(--black);font-weight:600;">This Month</button>
+        <button onclick="chCal(1)">Next ▶</button>
+      </div>
+    </div>
+    <div class="team-filter" id="cal-filter"></div>
+    <div class="cal-legend">
+      <div class="cl-item"><div class="cl-sw" style="background:var(--black);border-color:var(--black);"></div>On Shift</div>
+      <div class="cl-item"><div class="cl-sw" style="border-color:var(--line);"></div>Off Duty</div>
+      <div class="cl-item"><div class="cl-sw" style="background:var(--bg3);border-color:#aaa;"></div>On Leave</div>
+      <div class="cl-item"><div class="cl-sw" style="background:var(--bg2);border-color:#888;"></div>Standby</div>
+    </div>
+    <div class="cal-scroll"><table class="cal-table" id="cal-table"></table></div>
+  </div>
+
+  <!-- RPC -->
+  <div class="op-view" id="view-rpc">
+    <div class="sec-hdr"><div><div class="sec-title">RPC Renewal Tracker</div><div class="sec-sub">All pilots sorted by expiry</div></div></div>
+    <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Pilot</th><th>Team</th><th>RPC Number</th><th>Expiry Date</th><th>Days Remaining</th><th>Status</th><th>Edit</th></tr></thead><tbody id="rpc-body"></tbody></table></div>
+  </div>
+
+  <!-- ANNOUNCEMENTS -->
+  <div class="op-view" id="view-announcements">
+    <div class="sec-hdr"><div><div class="sec-title">Announcements</div><div class="sec-sub">Post to everyone, a specific team, or an individual pilot</div></div><button class="hbtn primary" onclick="toggleAnnForm()">+ New Announcement</button></div>
+    <div class="ann-form" id="ann-form">
+      <div class="mf" style="margin-bottom:16px;">
+        <label>Send To</label>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1px;border:1px solid var(--line);margin-top:4px;" id="ann-type-toggle">
+          <button class="ann-type-btn active" onclick="setAnnType('company',this)">Everyone</button>
+          <button class="ann-type-btn" onclick="setAnnType('team',this)">Specific Team</button>
+          <button class="ann-type-btn" onclick="setAnnType('pilot',this)">Individual Pilot</button>
+        </div>
+      </div>
+      <div id="ann-team-row" style="display:none;" class="mf"><label>Select Team</label>
+        <select id="ann-team"><option value="">— Choose team —</option><option>Khutala</option><option>New Vaal</option><option>MMS</option><option>Klipspruit</option></select>
+      </div>
+      <div id="ann-pilot-row" style="display:none;" class="mf"><label>Select Pilot</label>
+        <select id="ann-pilot"><option value="">— Choose pilot —</option></select>
+      </div>
+      <div class="mf"><label>Title</label><input type="text" id="ann-t" placeholder="Announcement title"></div>
+      <div class="mf"><label>Message</label><textarea id="ann-msg" placeholder="Write your message here..." style="min-height:90px;"></textarea></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
+        <button class="mbtn" onclick="toggleAnnForm()">Cancel</button>
+        <button class="mbtn ok" onclick="saveAnn()">Post Announcement</button>
+      </div>
+    </div>
+    <div id="ann-filter-bar" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;"></div>
+    <div class="ann-list" id="ann-list"></div>
+  </div>
+
+  <!-- MANAGE PILOTS -->
+  <div class="op-view" id="view-pilots">
+    <div class="sec-hdr"><div><div class="sec-title">All Pilots</div></div><button class="hbtn primary" onclick="openAdd()">+ Add Pilot</button></div>
+    <div class="team-filter" id="pilots-filter"></div>
+    <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Pilot</th><th>Client</th><th>Team</th><th>RPC No.</th><th>RPC Expiry</th><th>Cycle Start</th><th>Drone Reg</th><th>Edit</th></tr></thead><tbody id="pilots-body"></tbody></table></div>
+  </div>
+</div>
+
+<!-- PILOT SCREEN -->
+<div class="screen" id="screen-pilot">
+  <header>
+    <div class="logo">
+      <div class="logo-mark"><svg width="14" height="14" viewBox="0 0 14 14"><polygon points="7,1 13,4 13,10 7,13 1,10 1,4" fill="none" stroke="#0a0a0a" stroke-width="1.2"/><circle cx="7" cy="7" r="2" fill="#0a0a0a"/></svg></div>
+      <span class="logo-text">Vigil</span>
+      <div class="hdiv"></div>
+      <span class="hsubtitle" id="pl-screen-team">—</span>
+    </div>
+    <div class="hright">
+      <div class="hclock" id="clock-pl">00:00:00</div>
+      <span class="huser">Pilot: <strong id="pl-screen-name">—</strong></span>
+      <button class="hbtn" onclick="doLogout()">Logout</button>
+    </div>
+  </header>
+  <div class="rpc-banner" id="rpc-banner">
+    <div style="font-size:0.63rem;letter-spacing:0.12em;text-transform:uppercase;">⚠ RPC Renewal Required — <strong id="banner-days">—</strong> days remaining · Expires <span id="banner-date">—</span></div>
+    <span style="font-size:0.5rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);">Contact the control room immediately</span>
+  </div>
+  <div class="pilot-hdr-strip">
+    <div>
+      <div class="ph-name" id="ph-name">—</div>
+      <div class="ph-meta" id="ph-meta">—</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div id="ph-clockin-wrap"></div>
+      <div class="ph-rpc">
+        <div class="ph-rpc-lbl">RPC Expiry</div>
+        <div class="ph-rpc-date" id="ph-rpc-date">—</div>
+        <div class="ph-rpc-days" id="ph-rpc-days">—</div>
+      </div>
+    </div>
+  </div>
+  <div class="pilot-body">
+    <div>
+      <div class="sec-hdr"><div><div class="sec-title">Your 6-Month Roster</div><div class="sec-sub">4-on / 4-off · Shift starts 18:00</div></div></div>
+      <div class="pilot-months" id="pilot-months"></div>
+    </div>
+    <div class="sidebar-cards">
+      <div class="scard"><div class="scard-hdr">Next 30 Days — Summary</div><div class="scard-body" id="pl-summary"></div></div>
+      <div class="scard"><div class="scard-hdr">Company Announcements</div><div id="pl-anns-company"></div></div>
+      <div class="scard"><div class="scard-hdr" id="pl-team-ann-hdr">Team Announcements</div><div id="pl-anns-team"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ADD CLIENT WIZARD -->
+<div class="modal-overlay" id="modal-client">
+  <div class="modal" style="width:540px;max-width:95vw;">
+    <!-- Step indicators -->
+    <div style="display:flex;gap:0;margin-bottom:22px;border:1px solid var(--line);">
+      <div class="wiz-step active" id="wiz-s1">
+        <div class="wiz-num">1</div><div class="wiz-lbl">Client Details</div>
+      </div>
+      <div class="wiz-step" id="wiz-s2">
+        <div class="wiz-num">2</div><div class="wiz-lbl">Sites</div>
+      </div>
+      <div class="wiz-step" id="wiz-s3">
+        <div class="wiz-num">3</div><div class="wiz-lbl">Pilots</div>
+      </div>
+    </div>
+
+    <!-- STEP 1: Client details -->
+    <div id="wiz-page-1">
+      <div class="modal-title">New Client — Details</div>
+      <div class="mf"><label>Client Name</label><input type="text" id="mc-name" placeholder="e.g. Eskom"></div>
+      <div class="mf"><label>Industry</label><input type="text" id="mc-industry" placeholder="e.g. Energy, Mining, Aviation"></div>
+      <div class="mf"><label>Contact Person (optional)</label><input type="text" id="mc-contact" placeholder="e.g. Jane Dlamini"></div>
+      <div class="mactions">
+        <button class="mbtn" onclick="closeM('modal-client')">Cancel</button>
+        <button class="mbtn ok" onclick="wizNext(1)">Next → Sites</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: Sites -->
+    <div id="wiz-page-2" style="display:none;">
+      <div class="modal-title">New Client — Sites</div>
+      <div style="font-size:0.62rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;">Add the operational sites for this client. Each site becomes a team.</div>
+      <div id="wiz-sites-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;"></div>
+      <div style="display:flex;gap:8px;margin-bottom:6px;">
+        <input type="text" id="wiz-site-input" class="mf" style="flex:1;border:1px solid var(--line);padding:9px 12px;font-family:'Barlow Condensed',sans-serif;font-size:0.9rem;outline:none;background:#fff;" placeholder="Site name e.g. Lethabo" onkeydown="if(event.key==='Enter')addWizSite()">
+        <button class="mbtn ok" style="white-space:nowrap;" onclick="addWizSite()">+ Add Site</button>
+      </div>
+      <div class="mactions">
+        <button class="mbtn" onclick="wizBack(2)">← Back</button>
+        <button class="mbtn ok" onclick="wizNext(2)">Next → Pilots</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: Pilots -->
+    <div id="wiz-page-3" style="display:none;">
+      <div class="modal-title">New Client — Pilots</div>
+      <div style="font-size:0.62rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;">Add pilots for this client. You can also add more later.</div>
+      <div id="wiz-pilots-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;max-height:200px;overflow-y:auto;"></div>
+      <!-- Quick add pilot row -->
+      <div style="background:var(--bg2);border:1px solid var(--line);padding:14px;margin-bottom:6px;">
+        <div style="font-size:0.52rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">Add Pilot</div>
+        <div class="fg2">
+          <div class="mf"><label>First Name</label><input type="text" id="wiz-p-first" placeholder="First name"></div>
+          <div class="mf"><label>Surname</label><input type="text" id="wiz-p-last" placeholder="Surname"></div>
+        </div>
+        <div class="fg2">
+          <div class="mf"><label>Site</label><select id="wiz-p-team"></select></div>
+          <div class="mf"><label>ID No. (first 6 = password)</label><input type="text" id="wiz-p-id" placeholder="900101" maxlength="13"></div>
+        </div>
+        <div class="fg2">
+          <div class="mf"><label>RPC Number</label><input type="text" id="wiz-p-rpc" placeholder="ZA-RPL-XXXXX"></div>
+          <div class="mf"><label>RPC Expiry</label><input type="date" id="wiz-p-rpc-exp"></div>
+        </div>
+        <div class="fg2">
+          <div class="mf"><label>Drone Reg</label><input type="text" id="wiz-p-drone" placeholder="ZS-XXXX"></div>
+          <div class="mf"><label>Cycle Start</label><input type="date" id="wiz-p-cycle"></div>
+        </div>
+        <button class="mbtn ok" style="width:100%;margin-top:4px;" onclick="addWizPilot()">+ Add Pilot to List</button>
+      </div>
+      <div class="mactions">
+        <button class="mbtn" onclick="wizBack(3)">← Back</button>
+        <button class="mbtn ok" onclick="saveClient()">Save Client</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ADD/EDIT PILOT -->
+<div class="modal-overlay" id="modal-pilot">
+  <div class="modal">
+    <div class="modal-title" id="modal-pilot-title">Add New Pilot</div>
+    <div class="fg2">
+      <div class="mf"><label>First Name</label><input type="text" id="mp-first" placeholder="First name"></div>
+      <div class="mf"><label>Surname</label><input type="text" id="mp-last" placeholder="Surname"></div>
+    </div>
+    <div class="fg2">
+      <div class="mf"><label>Client</label><select id="mp-client"><option>Seriti</option><option>Eskom</option></select></div>
+      <div class="mf"><label>Team</label><select id="mp-team"><option>Khutala</option><option>New Vaal</option><option>MMS</option><option>Klipspruit</option></select></div>
+    </div>
+    <div class="mf"><label>ID Number (first 6 digits = password)</label><input type="text" id="mp-id" placeholder="9901015678" maxlength="13"></div>
+    <div class="fg2">
+      <div class="mf"><label>RPC Number</label><input type="text" id="mp-rpc" placeholder="ZA-RPL-XXXXX"></div>
+      <div class="mf"><label>RPC Expiry Date</label><input type="date" id="mp-rpc-exp"></div>
+    </div>
+    <div class="fg2">
+      <div class="mf"><label>Drone Registration</label><input type="text" id="mp-drone" placeholder="ZS-XXXX"></div>
+      <div class="mf"><label>Cycle Start Date</label><input type="date" id="mp-cycle"></div>
+    </div>
+    <div class="mactions">
+      <button class="mbtn del" id="mp-del" onclick="delPilot()" style="display:none;margin-right:auto;">Delete Pilot</button>
+      <button class="mbtn" onclick="closeM('modal-pilot')">Cancel</button>
+      <button class="mbtn ok" onclick="savePilot()">Save Pilot</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DAY OVERRIDE -->
+<div class="modal-overlay" id="modal-day">
+  <div class="modal">
+    <div class="modal-title">Override Shift Status</div>
+    <div style="font-family:'Share Tech Mono',monospace;font-size:0.72rem;color:var(--muted);margin-bottom:16px;" id="modal-day-info">—</div>
+    <div class="mf"><label>Status</label>
+      <select id="modal-day-status"><option value="on">On Shift</option><option value="off">Off Duty</option><option value="leave">On Leave</option><option value="standby">Standby</option></select>
+    </div>
+    <div class="mactions">
+      <button class="mbtn" onclick="closeM('modal-day')">Cancel</button>
+      <button class="mbtn ok" onclick="saveOverride()">Apply</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────
+//  CONSTANTS & STATE
+// ─────────────────────────────
+const CLIENTS=['Seriti','Eskom'];
+const CLIENT_TEAMS={
+  'Seriti':['Khutala','New Vaal','MMS','Klipspruit'],
+  'Eskom':[],
+};
+const TEAMS=['Khutala','New Vaal','MMS','Klipspruit'];
+const MONTHS_LONG=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS_SHORT=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+const S={
+  loginType:'operator',
+  pilots:[],
+  overrides:{},
+  announcements:[],
+  opTab:'overview',
+  activeClient:null, // null = top-level view
+  dailyDate:new Date(),
+  calY:new Date().getFullYear(),
+  calM:new Date().getMonth(),
+  dFilter:'ALL',
+  cFilter:'ALL',
+  pFilter:'ALL',
+  editPilotId:null,
+  editDayKey:null,
+  annType:'company',
+  annListFilter:'ALL',
+  clockIns:{},
+};
+
+// ─────────────────────────────
+//  HELPERS
+// ─────────────────────────────
+const fmt=d=>d.toISOString().split('T')[0];
+const parseD=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+const daysBetween=(a,b)=>Math.round((parseD(b)-parseD(a))/(864e5));
+const addDays=(d,n)=>{const r=new Date(d);r.setDate(r.getDate()+n);return r;};
+const initials=p=>(p.first[0]+(p.last[0]||'')).toUpperCase();
+const fullName=p=>p.first+' '+p.last;
+const uid=()=>'id'+Date.now()+Math.random().toString(36).slice(2,5);
+const today$=()=>fmt(new Date());
+
+function getStatus(pilot,dateStr){
+  const key=pilot.id+'_'+dateStr;
+  if(S.overrides[key]) return S.overrides[key];
+  const diff=daysBetween(pilot.cycleStart,dateStr);
+  const pos=((diff%8)+8)%8;
+  return pos<4?'on':'off';
+}
+function rpcLeft(p){return daysBetween(today$(),p.rpcExp);}
+function statusBadge(s){
+  const m={on:['s-on','On Shift'],off:['s-off','Off Duty'],leave:['s-leave','On Leave'],standby:['s-standby','Standby']};
+  const[cls,lbl]=m[s]||m.off;
+  return `<span class="sbadge ${cls}">${lbl}</span>`;
+}
+
+// ─────────────────────────────
+//  SEED
+// ─────────────────────────────
+function seed(){
+  const now=new Date();
+  const rpcD=mo=>{const d=new Date(now);d.setMonth(d.getMonth()+mo);return fmt(d);};
+  const cycD=off=>{const d=new Date(now);d.setDate(d.getDate()-off);return fmt(d);};
+
+  S.pilots=[
+    {id:'p1',first:'Thabo',last:'Mokoena',client:'Seriti',team:'Khutala',idNum:'900101',rpcNum:'ZA-RPL-00121',rpcExp:rpcD(2),drone:'ZS-KH1',cycleStart:cycD(1)},
+    {id:'p2',first:'Lerato',last:'Sithole',client:'Seriti',team:'Khutala',idNum:'950215',rpcNum:'ZA-RPL-00122',rpcExp:rpcD(8),drone:'ZS-KH2',cycleStart:cycD(3)},
+    {id:'p3',first:'Sipho',last:'Dlamini',client:'Seriti',team:'Khutala',idNum:'880530',rpcNum:'ZA-RPL-00123',rpcExp:rpcD(1),drone:'ZS-KH3',cycleStart:cycD(5)},
+    {id:'p4',first:'Anele',last:'Nkosi',client:'Seriti',team:'New Vaal',idNum:'920810',rpcNum:'ZA-RPL-00201',rpcExp:rpcD(11),drone:'ZS-NV1',cycleStart:cycD(0)},
+    {id:'p5',first:'Zanele',last:'Khumalo',client:'Seriti',team:'New Vaal',idNum:'970320',rpcNum:'ZA-RPL-00202',rpcExp:rpcD(3),drone:'ZS-NV2',cycleStart:cycD(2)},
+    {id:'p6',first:'Pieter',last:'van der Berg',client:'Seriti',team:'MMS',idNum:'850622',rpcNum:'ZA-RPL-00301',rpcExp:rpcD(14),drone:'ZS-MM1',cycleStart:cycD(7)},
+    {id:'p7',first:'Nomsa',last:'Zulu',client:'Seriti',team:'MMS',idNum:'910115',rpcNum:'ZA-RPL-00302',rpcExp:rpcD(1),drone:'ZS-MM2',cycleStart:cycD(1)},
+    {id:'p8',first:'Johan',last:'Pretorius',client:'Seriti',team:'Klipspruit',idNum:'930704',rpcNum:'ZA-RPL-00401',rpcExp:rpcD(6),drone:'ZS-KL1',cycleStart:cycD(4)},
+    {id:'p9',first:'Mpho',last:'Letsoko',client:'Seriti',team:'Klipspruit',idNum:'860918',rpcNum:'ZA-RPL-00402',rpcExp:rpcD(2),drone:'ZS-KL2',cycleStart:cycD(6)},
+  ];
+  S.announcements=[
+    {id:'a1',title:'Equipment Inspection — All Teams',text:'All drones must undergo mandatory inspection on the 28th. Bring airframes to base no later than 16:00.',type:'company',recipient:'COMPANY',recipientLabel:'Everyone',date:fmt(new Date())},
+    {id:'a2',title:'Khutala Site Update',text:'Access road maintenance continues until end of month. Use alternate route via Gate 3.',type:'team',recipient:'Khutala',recipientLabel:'Khutala',date:fmt(addDays(new Date(),-3))},
+    {id:'a3',title:'RPC Renewal Reminder',text:'Pilots with RPC expiry within 90 days must submit renewal applications immediately. Contact the control room for assistance.',type:'company',recipient:'COMPANY',recipientLabel:'Everyone',date:fmt(addDays(new Date(),-2))},
+  ];
+}
+
+// ─────────────────────────────
+//  CLOCK
+// ─────────────────────────────
+function tick(){const t=new Date().toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});['clock-op','clock-pl'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=t;});}
+setInterval(tick,1000);tick();
+
+// ─────────────────────────────
+//  TOAST
+// ─────────────────────────────
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),3000);}
+
+// ─────────────────────────────
+//  LOGIN
+// ─────────────────────────────
+function setLT(type,btn){
+  S.loginType=type;
+  document.querySelectorAll('.ltt').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('op-fields').style.display=type==='operator'?'block':'none';
+  document.getElementById('pilot-fields').style.display=type==='pilot'?'block':'none';
+  document.getElementById('login-err').textContent='';
+}
+function doLogin(){
+  const err=document.getElementById('login-err');
+  err.textContent='';
+  if(S.loginType==='operator'){
+    if(document.getElementById('op-u').value.trim()==='operator'&&document.getElementById('op-p').value.trim()==='admin123'){
+      S.currentUser={type:'operator'};
+      showScr('screen-operator');
+      renderOp();
+    } else err.textContent='Invalid credentials.';
+  } else {
+    const client=document.getElementById('pl-client').value;
+    const team=document.getElementById('pl-team').value;
+    const uname=document.getElementById('pl-u').value.trim().toLowerCase();
+    const pwd=document.getElementById('pl-p').value.trim();
+    if(!client){err.textContent='Please select your client.';return;}
+    if(!team){err.textContent='Please select your team.';return;}
+    const pilot=S.pilots.find(p=>p.client===client&&p.team===team&&fullName(p).toLowerCase()===uname&&p.idNum===pwd);
+    if(pilot){S.currentUser={type:'pilot',pilot};showScr('screen-pilot');renderPilot(pilot);}
+    else err.textContent='Pilot not found. Check client, team, name and ID number.';
+  }
+}
+function doLogout(){S.currentUser=null;showScr('screen-login');}
+function showScr(id){
+  document.querySelectorAll('.screen').forEach(s=>{s.classList.remove('active');s.style.display='none';});
+  const el=document.getElementById(id);
+  el.style.display=id==='screen-login'?'flex':'block';
+  el.classList.add('active');
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('screen-login').classList.contains('active'))doLogin();});
+
+// ─────────────────────────────
+//  OPERATOR
+// ─────────────────────────────
+function switchTab(tab,btn){
+  S.opTab=tab;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.op-view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+tab).classList.add('active');
+  renderTab(tab);
+}
+function renderOp(){updateStats();renderTab(S.opTab);}
+function renderTab(tab){
+  updateStats();
+  if(tab==='overview')renderOverview();
+  if(tab==='daily')renderDaily();
+  if(tab==='calendar')renderCalendar();
+  if(tab==='rpc')renderRPC();
+  if(tab==='announcements')renderAnns();
+  if(tab==='pilots')renderPilots();
+}
+
+// ─────────────────────────────
+//  STATS
+// ─────────────────────────────
+function updateStats(){
+  const t=today$();let on=0,off=0,leave=0,rw=0;
+  S.pilots.forEach(p=>{
+    const s=getStatus(p,t);
+    if(s==='on')on++;else if(s==='leave')leave++;else off++;
+    if(rpcLeft(p)<=90)rw++;
+  });
+  document.getElementById('s-total').textContent=S.pilots.length;
+  document.getElementById('s-on').textContent=on;
+  document.getElementById('s-off').textContent=off;
+  document.getElementById('s-leave').textContent=leave;
+  document.getElementById('s-rpc').textContent=rw;
+}
+
+// ─────────────────────────────
+//  OVERVIEW
+// ─────────────────────────────
+function renderOverview(){
+  const t=today$();
+  document.getElementById('ov-date').textContent=new Date().toLocaleDateString('en-ZA',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  if(!S.activeClient){
+    // TOP LEVEL — show all clients
+    document.getElementById('ov-clients-view').style.display='block';
+    document.getElementById('ov-client-drill').style.display='none';
+
+    document.getElementById('clients-grid').innerHTML=CLIENTS.map(client=>{
+      const pilots=S.pilots.filter(p=>p.client===client);
+      const teams=CLIENT_TEAMS[client]||[];
+      const on=pilots.filter(p=>getStatus(p,t)==='on').length;
+      const onsite=pilots.filter(p=>!!S.clockIns[p.id+'_'+t]).length;
+      const warn=pilots.filter(p=>rpcLeft(p)<=90).length;
+      const hasData=pilots.length>0;
+      return `<div class="client-card${!hasData?' inactive':''}" onclick="${hasData?`drillClient('${client}')`:''}" >
+        <div class="client-card-tag">Client</div>
+        <div class="client-card-name">${client}</div>
+        <div class="client-card-ind">${hasData?teams.length+' teams · '+pilots.length+' pilots':'No pilots configured yet'}</div>
+        ${hasData?`<div class="client-card-stats">
+          <span class="pill dark">${on} on shift</span>
+          ${onsite?`<span class="pill dark">✓ ${onsite} on site</span>`:''}
+          ${warn?`<span class="pill mid">${warn} RPC expiring</span>`:''}
+        </div>
+        <div class="client-card-teams">${teams.join(' · ')}</div>
+        <div class="client-card-cta">View dashboard →</div>`
+        :'<div class="client-card-cta">Coming soon</div>'}
+      </div>`;
+    }).join('');
+
+    // Global RPC alerts — removed from top level, only shown per client
+    // (RPC alerts visible when drilled into a client)
+
+  } else {
+    // DRILLED — show single client's teams
+    document.getElementById('ov-clients-view').style.display='none';
+    document.getElementById('ov-client-drill').style.display='block';
+    document.getElementById('drill-client-name').textContent=S.activeClient;
+    const pilots=S.pilots.filter(p=>p.client===S.activeClient);
+    const teams=CLIENT_TEAMS[S.activeClient]||[];
+    document.getElementById('drill-client-sub').textContent=teams.length+' teams · '+pilots.length+' pilots';
+
+    document.getElementById('teams-grid').innerHTML=teams.length
+      ?teams.map(team=>{
+        const tp=pilots.filter(p=>p.team===team);
+        const on=tp.filter(p=>getStatus(p,t)==='on').length;
+        const warn=tp.filter(p=>rpcLeft(p)<=90).length;
+        return `<div class="team-card" onclick="drillTeam('${team}')">
+          <div class="tc-tag">${S.activeClient} · Team</div>
+          <div class="tc-name">${team}</div>
+          <div class="tc-stats">
+            <span class="pill">${tp.length} pilots</span>
+            <span class="pill dark">${on} on shift</span>
+            ${warn?`<span class="pill mid">${warn} RPC expiring</span>`:''}
+          </div>
+          <div class="tc-cta">View roster →</div>
+        </div>`;}).join('')
+      :'<div class="empty-state">No teams configured for this client</div>';
+
+    const expiring=pilots.filter(p=>rpcLeft(p)<=90).sort((a,b)=>rpcLeft(a)-rpcLeft(b));
+    document.getElementById('drill-rpc-alerts').innerHTML=expiring.length
+      ?expiring.map(p=>`<div class="alert-strip${rpcLeft(p)<=30?' urgent':''}">
+          <div class="alert-info"><strong>${fullName(p)}</strong> · ${p.team} · ${p.rpcNum}</div>
+          <div style="font-size:0.58rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);">Expires ${p.rpcExp}</div>
+          <div class="alert-days">${rpcLeft(p)} days</div>
+        </div>`).join('')
+      :'<div class="empty-state">No RPC alerts for this client</div>';
+  }
+}
+
+function drillClient(client){
+  S.activeClient=client;
+  S.dFilter='ALL';
+  renderOverview();
+}
+function backToClients(){
+  S.activeClient=null;
+  renderOverview();
+}
+function drillTeam(team){S.dFilter=team;switchTab('daily',document.querySelectorAll('.tab-btn')[1]);}
+
+// ─────────────────────────────
+//  ADD CLIENT WIZARD
+// ─────────────────────────────
+const WIZ={sites:[],pilots:[]};
+
+function openAddClient(){
+  WIZ.sites=[];WIZ.pilots=[];
+  document.getElementById('mc-name').value='';
+  document.getElementById('mc-industry').value='';
+  document.getElementById('mc-contact').value='';
+  document.getElementById('wiz-site-input').value='';
+  ['wiz-p-first','wiz-p-last','wiz-p-id','wiz-p-rpc','wiz-p-drone'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('wiz-p-rpc-exp').value='';
+  document.getElementById('wiz-p-cycle').value=today$();
+  renderWizSites();renderWizPilots();
+  wizGoto(1);
+  openM('modal-client');
+}
+
+function wizGoto(step){
+  [1,2,3].forEach(n=>{
+    document.getElementById('wiz-page-'+n).style.display=n===step?'block':'none';
+    const s=document.getElementById('wiz-s'+n);
+    s.className='wiz-step'+(n===step?' active':n<step?' done':'');
+  });
+}
+
+function wizNext(from){
+  if(from===1){
+    const name=document.getElementById('mc-name').value.trim();
+    if(!name){toast('Client name required');return;}
+    if(CLIENTS.includes(name)){toast('Client already exists');return;}
+    wizGoto(2);
+  } else if(from===2){
+    wizGoto(3);
+    renderWizTeamSelect();
+  }
+}
+function wizBack(from){wizGoto(from-1);}
+
+function addWizSite(){
+  const val=document.getElementById('wiz-site-input').value.trim();
+  if(!val){toast('Enter a site name');return;}
+  if(WIZ.sites.includes(val)){toast('Site already added');return;}
+  WIZ.sites.push(val);
+  document.getElementById('wiz-site-input').value='';
+  renderWizSites();
+}
+function removeWizSite(i){
+  WIZ.sites.splice(i,1);
+  renderWizSites();
+}
+function renderWizSites(){
+  document.getElementById('wiz-sites-list').innerHTML=WIZ.sites.length
+    ?WIZ.sites.map((s,i)=>`<div class="wiz-site-tag"><span>${s}</span><button onclick="removeWizSite(${i})">✕</button></div>`).join('')
+    :'<div style="font-size:0.6rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim);padding:8px 0;">No sites added yet</div>';
+}
+
+function renderWizTeamSelect(){
+  const sel=document.getElementById('wiz-p-team');
+  sel.innerHTML=WIZ.sites.length
+    ?WIZ.sites.map(s=>`<option value="${s}">${s}</option>`).join('')
+    :'<option value="">— Add sites first —</option>';
+}
+
+function addWizPilot(){
+  const first=document.getElementById('wiz-p-first').value.trim();
+  const last=document.getElementById('wiz-p-last').value.trim();
+  const idNum=document.getElementById('wiz-p-id').value.trim().slice(0,6);
+  if(!first||!last||!idNum){toast('Name and ID required');return;}
+  WIZ.pilots.push({
+    id:uid(),first,last,
+    team:document.getElementById('wiz-p-team').value,
+    idNum,
+    rpcNum:document.getElementById('wiz-p-rpc').value.trim(),
+    rpcExp:document.getElementById('wiz-p-rpc-exp').value,
+    drone:document.getElementById('wiz-p-drone').value.trim(),
+    cycleStart:document.getElementById('wiz-p-cycle').value||today$(),
+  });
+  ['wiz-p-first','wiz-p-last','wiz-p-id','wiz-p-rpc','wiz-p-drone'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('wiz-p-rpc-exp').value='';
+  document.getElementById('wiz-p-cycle').value=today$();
+  renderWizPilots();
+  toast('Pilot added to list');
+}
+function removeWizPilot(i){WIZ.pilots.splice(i,1);renderWizPilots();}
+function renderWizPilots(){
+  document.getElementById('wiz-pilots-list').innerHTML=WIZ.pilots.length
+    ?WIZ.pilots.map((p,i)=>`<div class="wiz-pilot-tag">
+        <div><strong>${p.first} ${p.last}</strong> · ${p.team||'No site'} · ID ${p.idNum}</div>
+        <button onclick="removeWizPilot(${i})">✕</button>
+      </div>`).join('')
+    :'<div style="font-size:0.6rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim);padding:4px 0;">No pilots added yet — you can add them later</div>';
+}
+
+function saveClient(){
+  const name=document.getElementById('mc-name').value.trim();
+  if(!name){toast('Client name required');wizGoto(1);return;}
+  if(CLIENTS.includes(name)){toast('Client already exists');wizGoto(1);return;}
+
+  // Register client
+  CLIENTS.push(name);
+  CLIENT_TEAMS[name]=[...WIZ.sites];
+
+  // Add pilots
+  WIZ.pilots.forEach(p=>S.pilots.push({...p,client:name}));
+
+  // Update all dropdowns
+  ['pl-team','ann-team','mp-team'].forEach(id=>{
+    const sel=document.getElementById(id);if(!sel)return;
+    WIZ.sites.forEach(t=>{
+      if(![...sel.options].some(o=>o.value===t)){
+        const opt=document.createElement('option');opt.value=opt.textContent=t;sel.appendChild(opt);
+      }
+    });
+  });
+  ['pl-client','mp-client'].forEach(id=>{
+    const sel=document.getElementById(id);if(!sel)return;
+    if(![...sel.options].some(o=>o.value===name)){
+      const opt=document.createElement('option');opt.value=opt.textContent=name;sel.appendChild(opt);
+    }
+  });
+
+  closeM('modal-client');
+  renderOp();
+  toast(name+' added — '+WIZ.sites.length+' sites · '+WIZ.pilots.length+' pilots');
+}
+
+// ─────────────────────────────
+//  DAILY
+// ─────────────────────────────
+function renderDaily(){
+  const ds=fmt(S.dailyDate);
+  document.getElementById('daily-lbl').textContent=S.dailyDate.toLocaleDateString('en-ZA',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  renderFilter('daily-filter','dFilter',renderDaily);
+  const pilots=S.dFilter==='ALL'?S.pilots:S.pilots.filter(p=>p.team===S.dFilter);
+  document.getElementById('daily-body').innerHTML=pilots.length
+    ?pilots.map(p=>{
+      const s=getStatus(p,ds);
+      const clocked=!!S.clockIns[p.id+'_'+ds];
+      const clockTime=S.clockIns[p.id+'_'+ds]||null;
+      const statusCell=clocked
+        ?`<span class="sbadge s-onsite">✓ On Site</span> <span style="font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:var(--muted);margin-left:6px;">${clockTime}</span>`
+        :statusBadge(s);
+      return `<tr><td><div class="pcell"><div class="pavatar">${initials(p)}</div><div><span class="pname">${fullName(p)}</span><span class="prole">Remote Pilot</span></div></div></td>
+        <td>${p.team}</td><td>${statusCell}</td>
+        <td><span class="mono">${p.drone||'—'}</span></td>
+        <td><span style="font-size:0.7rem;color:var(--muted);">${p.team} Site</span></td>
+        <td><span class="mono">${s==='on'?'18:00':'—'}</span></td>
+        <td><span class="mono">${s==='on'?'02:00':'—'}</span></td>
+        <td><button class="mbtn" style="font-size:0.5rem;padding:4px 10px;" onclick="openDayEdit('${p.id}','${ds}')">Override</button></td>
+      </tr>`;}).join('')
+    :'<tr><td colspan="8" class="empty-state">No pilots</td></tr>';
+}
+function chDay(n){S.dailyDate=addDays(S.dailyDate,n);renderDaily();}
+function goToday(){S.dailyDate=new Date();renderDaily();}
+
+// ─────────────────────────────
+//  CALENDAR
+// ─────────────────────────────
+function renderCalendar(){
+  const{calY:y,calM:m}=S;
+  document.getElementById('cal-title').textContent=MONTHS_LONG[m]+' '+y;
+  renderFilter('cal-filter','cFilter',renderCalendar);
+  const pilots=S.cFilter==='ALL'?S.pilots:S.pilots.filter(p=>p.team===S.cFilter);
+  const days=new Date(y,m+1,0).getDate();
+  const t=today$();
+  let th='<thead><tr><th class="phdr">Pilot</th>';
+  for(let d=1;d<=days;d++){const ds=fmt(new Date(y,m,d));th+=`<th class="${ds===t?'today-h':''}">${d}</th>`;}
+  th+='</tr></thead>';
+  let tb='<tbody>';
+  pilots.forEach(p=>{
+    tb+=`<tr><td class="ptd"><div style="font-family:'Rajdhani',sans-serif;font-weight:600;font-size:0.82rem;">${fullName(p)}</div><div style="font-size:0.5rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);">${p.team}</div></td>`;
+    for(let d=1;d<=days;d++){
+      const ds=fmt(new Date(y,m,d));
+      const s=getStatus(p,ds);
+      const isT=ds===t;
+      const cls={on:'sc-on',off:'sc-off',leave:'sc-leave',standby:'sc-standby'}[s]||'sc-off';
+      const lbl={on:'ON',off:'—',leave:'LV',standby:'SB'}[s];
+      tb+=`<td class="${isT?'today-td':''}"><div class="scell ${cls}" onclick="openDayEdit('${p.id}','${ds}')" title="${fullName(p)} · ${ds}">${lbl}</div></td>`;
+    }
+    tb+='</tr>';
+  });
+  tb+='</tbody>';
+  document.getElementById('cal-table').innerHTML=th+tb;
+}
+function chCal(n){S.calM+=n;if(S.calM<0){S.calM=11;S.calY--;}if(S.calM>11){S.calM=0;S.calY++;}renderCalendar();}
+function goCal(){const n=new Date();S.calY=n.getFullYear();S.calM=n.getMonth();renderCalendar();}
+
+// ─────────────────────────────
+//  RPC TRACKER
+// ─────────────────────────────
+function renderRPC(){
+  const sorted=[...S.pilots].sort((a,b)=>rpcLeft(a)-rpcLeft(b));
+  document.getElementById('rpc-body').innerHTML=sorted.map(p=>{
+    const d=rpcLeft(p);
+    const cls=d<=30?'rpc-urgent':d<=90?'rpc-warn':'rpc-ok';
+    const lbl=d<=30?'URGENT':d<=90?'RENEW SOON':'Current';
+    return `<tr><td><div class="pcell"><div class="pavatar">${initials(p)}</div><div><span class="pname">${fullName(p)}</span></div></div></td>
+      <td>${p.team}</td><td><span class="mono">${p.rpcNum||'—'}</span></td>
+      <td><span class="mono">${p.rpcExp||'—'}</span></td>
+      <td><span class="mono ${cls}">${d} days</span></td>
+      <td>${statusBadge(d<=90?(d<=30?'on':'standby'):'off').replace(d<=30?'On Shift':d<=90?'Standby':'Off Duty',lbl)}</td>
+      <td><button class="mbtn" style="font-size:0.5rem;padding:4px 10px;" onclick="openEdit('${p.id}')">Edit</button></td>
+    </tr>`;}).join('');
+}
+
+// ─────────────────────────────
+//  ANNOUNCEMENTS
+// ─────────────────────────────
+function setAnnType(type,btn){
+  S.annType=type;
+  document.querySelectorAll('.ann-type-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('ann-team-row').style.display=type==='team'?'flex':'none';
+  document.getElementById('ann-pilot-row').style.display=type==='pilot'?'flex':'none';
+  // Populate pilot dropdown when individual selected
+  if(type==='pilot'){
+    const sel=document.getElementById('ann-pilot');
+    sel.innerHTML='<option value="">— Choose pilot —</option>'+
+      S.pilots.map(p=>`<option value="${p.id}">${fullName(p)} (${p.team})</option>`).join('');
+  }
+}
+
+function toggleAnnForm(){
+  const form=document.getElementById('ann-form');
+  form.classList.toggle('open');
+  if(form.classList.contains('open')){
+    // Reset to defaults
+    setAnnType('company',document.querySelectorAll('.ann-type-btn')[0]);
+    document.getElementById('ann-t').value='';
+    document.getElementById('ann-msg').value='';
+  }
+}
+
+function saveAnn(){
+  const title=document.getElementById('ann-t').value.trim();
+  const msg=document.getElementById('ann-msg').value.trim();
+  if(!title||!msg){toast('Fill in title and message');return;}
+  let recipient,recipientLabel,type=S.annType;
+  if(type==='company'){
+    recipient='COMPANY'; recipientLabel='Everyone';
+  } else if(type==='team'){
+    recipient=document.getElementById('ann-team').value;
+    if(!recipient){toast('Select a team');return;}
+    recipientLabel=recipient;
+  } else {
+    recipient=document.getElementById('ann-pilot').value;
+    if(!recipient){toast('Select a pilot');return;}
+    const p=S.pilots.find(x=>x.id===recipient);
+    recipientLabel=p?fullName(p):'Individual';
+  }
+  S.announcements.push({id:uid(),title,text:msg,type,recipient,recipientLabel,date:today$()});
+  document.getElementById('ann-form').classList.remove('open');
+  renderAnns();
+  toast('Announcement posted');
+}
+
+function renderAnns(){
+  // Filter bar
+  const fb=document.getElementById('ann-filter-bar');
+  const filters=['ALL','Company','Teams','Individual'];
+  const cur=S.annListFilter;
+  fb.innerHTML=filters.map(f=>`<button class="tf-btn${cur===f?' active':''}" onclick="setAnnFilter('${f}')">${f}</button>`).join('');
+
+  const list=document.getElementById('ann-list');
+  let anns=[...S.announcements].reverse();
+  if(cur==='Company') anns=anns.filter(a=>a.type==='company');
+  else if(cur==='Teams') anns=anns.filter(a=>a.type==='team');
+  else if(cur==='Individual') anns=anns.filter(a=>a.type==='pilot');
+
+  list.innerHTML=anns.length?anns.map(a=>{
+    const typeLabel={company:'Company-Wide',team:'Team',pilot:'Individual'}[a.type]||a.type;
+    const tagStyle=a.type==='company'?'border-color:var(--black);color:var(--black);background:var(--bg2);font-weight:600;':
+                   a.type==='team'?'':'border-color:#aaa;color:#555;background:var(--bg3);';
+    return `<div class="ann-item">
+      <div class="ann-date">${a.date}</div>
+      <div>
+        <div style="font-size:0.48rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">${typeLabel}</div>
+        <div class="ann-title">${a.title}</div>
+        <div class="ann-text">${a.text}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+        <span class="ann-team-tag" style="${tagStyle}">${a.recipientLabel||a.recipient}</span>
+        <button class="mbtn del" style="font-size:0.48rem;padding:3px 9px;" onclick="deleteAnn('${a.id}')">Delete</button>
+      </div>
+    </div>`;}).join('')
+    :'<div class="empty-state">No announcements</div>';
+}
+
+function setAnnFilter(f){S.annListFilter=f;renderAnns();}
+
+function deleteAnn(id){
+  S.announcements=S.announcements.filter(a=>a.id!==id);
+  renderAnns();toast('Announcement deleted');
+}
+
+// ─────────────────────────────
+//  PILOTS
+// ─────────────────────────────
+function renderPilots(){
+  renderFilter('pilots-filter','pFilter',renderPilots);
+  const pilots=S.pFilter==='ALL'?S.pilots:S.pilots.filter(p=>p.team===S.pFilter);
+  document.getElementById('pilots-body').innerHTML=pilots.length
+    ?pilots.map(p=>`<tr>
+      <td><div class="pcell"><div class="pavatar">${initials(p)}</div><div><span class="pname">${fullName(p)}</span><span class="prole">ID: ${p.idNum}****</span></div></div></td>
+      <td><span style="font-size:0.7rem;letter-spacing:0.08em;">${p.client||'—'}</span></td>
+      <td>${p.team}</td><td><span class="mono">${p.rpcNum||'—'}</span></td>
+      <td><span class="mono ${rpcLeft(p)<=90?'rpc-warn':''}">${p.rpcExp||'—'}</span></td>
+      <td><span class="mono">${p.cycleStart||'—'}</span></td>
+      <td><span class="mono">${p.drone||'—'}</span></td>
+      <td><button class="mbtn" style="font-size:0.5rem;padding:4px 10px;" onclick="openEdit('${p.id}')">Edit</button></td>
+    </tr>`).join('')
+    :'<tr><td colspan="8" class="empty-state">No pilots</td></tr>';
+}
+
+// ─────────────────────────────
+//  TEAM FILTER
+// ─────────────────────────────
+function renderFilter(containerId,stateKey,cb){
+  const el=document.getElementById(containerId);
+  if(!el)return;
+  const cur=S[stateKey];
+  el.innerHTML=['ALL',...TEAMS].map(t=>`<button class="tf-btn${cur===t?' active':''}" onclick="setF('${stateKey}','${t==='ALL'?'ALL':t}')">${t==='ALL'?'All Teams':t}</button>`).join('');
+}
+function setF(key,val){
+  S[key]=val;
+  if(key==='dFilter'){renderFilter('daily-filter','dFilter',renderDaily);renderDaily();}
+  if(key==='cFilter'){renderFilter('cal-filter','cFilter',renderCalendar);renderCalendar();}
+  if(key==='pFilter'){renderFilter('pilots-filter','pFilter',renderPilots);renderPilots();}
+}
+
+// ─────────────────────────────
+//  MODALS — PILOT
+// ─────────────────────────────
+function openAdd(){
+  S.editPilotId=null;
+  document.getElementById('modal-pilot-title').textContent='Add New Pilot';
+  document.getElementById('mp-del').style.display='none';
+  ['mp-first','mp-last','mp-id','mp-rpc','mp-drone'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('mp-client').value=S.activeClient||'Seriti';
+  document.getElementById('mp-rpc-exp').value='';
+  document.getElementById('mp-cycle').value=today$();
+  openM('modal-pilot');
+}
+function openEdit(id){
+  const p=S.pilots.find(x=>x.id===id);if(!p)return;
+  S.editPilotId=id;
+  document.getElementById('modal-pilot-title').textContent='Edit — '+fullName(p);
+  document.getElementById('mp-del').style.display='block';
+  document.getElementById('mp-first').value=p.first;
+  document.getElementById('mp-last').value=p.last;
+  document.getElementById('mp-client').value=p.client||'Seriti';
+  document.getElementById('mp-team').value=p.team;
+  document.getElementById('mp-id').value=p.idNum;
+  document.getElementById('mp-rpc').value=p.rpcNum||'';
+  document.getElementById('mp-rpc-exp').value=p.rpcExp||'';
+  document.getElementById('mp-drone').value=p.drone||'';
+  document.getElementById('mp-cycle').value=p.cycleStart||'';
+  openM('modal-pilot');
+}
+function savePilot(){
+  const first=document.getElementById('mp-first').value.trim();
+  const last=document.getElementById('mp-last').value.trim();
+  const idNum=document.getElementById('mp-id').value.trim().slice(0,6);
+  if(!first||!last||!idNum){toast('Name and ID required');return;}
+  const data={first,last,client:document.getElementById('mp-client').value,team:document.getElementById('mp-team').value,idNum,
+    rpcNum:document.getElementById('mp-rpc').value.trim(),
+    rpcExp:document.getElementById('mp-rpc-exp').value,
+    drone:document.getElementById('mp-drone').value.trim(),
+    cycleStart:document.getElementById('mp-cycle').value||today$()};
+  if(S.editPilotId){const i=S.pilots.findIndex(p=>p.id===S.editPilotId);S.pilots[i]={...S.pilots[i],...data};}
+  else S.pilots.push({id:uid(),...data});
+  closeM('modal-pilot');renderOp();toast(S.editPilotId?'Pilot updated':'Pilot added');
+}
+function delPilot(){
+  if(!confirm('Delete this pilot? This cannot be undone.'))return;
+  S.pilots=S.pilots.filter(p=>p.id!==S.editPilotId);
+  closeM('modal-pilot');renderOp();toast('Pilot deleted');
+}
+
+// ─────────────────────────────
+//  MODALS — DAY OVERRIDE
+// ─────────────────────────────
+function openDayEdit(pilotId,dateStr){
+  const p=S.pilots.find(x=>x.id===pilotId);if(!p)return;
+  S.editDayKey=pilotId+'_'+dateStr;
+  document.getElementById('modal-day-info').textContent=fullName(p)+' · '+dateStr;
+  document.getElementById('modal-day-status').value=getStatus(p,dateStr);
+  openM('modal-day');
+}
+function saveOverride(){
+  S.overrides[S.editDayKey]=document.getElementById('modal-day-status').value;
+  closeM('modal-day');renderTab(S.opTab);toast('Status updated');
+}
+
+// ─────────────────────────────
+//  MODAL UTILS
+// ─────────────────────────────
+function openM(id){document.getElementById(id).classList.add('open');}
+function closeM(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('open');}));
+
+// ─────────────────────────────
+//  PILOT SCREEN
+// ─────────────────────────────
+function renderPilot(p){
+  document.getElementById('pl-screen-name').textContent=fullName(p);
+  document.getElementById('pl-screen-team').textContent=p.team;
+  document.getElementById('ph-name').textContent=fullName(p);
+  document.getElementById('ph-meta').textContent='Team: '+p.team+' · Remote Pilot · RPC: '+(p.rpcNum||'—');
+  const days=rpcLeft(p);
+  document.getElementById('ph-rpc-date').textContent=p.rpcExp||'—';
+  const dEl=document.getElementById('ph-rpc-days');
+  if(days<=90){
+    dEl.textContent=days+' days remaining — renew immediately';
+    dEl.className='ph-rpc-days warn';
+    const banner=document.getElementById('rpc-banner');
+    banner.classList.add('show');
+    document.getElementById('banner-days').textContent=days;
+    document.getElementById('banner-date').textContent=p.rpcExp;
+  } else {
+    dEl.textContent=days+' days remaining';
+    dEl.className='ph-rpc-days';
+  }
+  renderClockIn(p);
+  renderPilotMonths(p);
+  renderPilotSidebar(p);
+}
+
+function renderClockIn(p){
+  const t=today$();
+  const shiftStatus=getStatus(p,t);
+  const key=p.id+'_'+t;
+  const clocked=!!S.clockIns[key];
+  const wrap=document.getElementById('ph-clockin-wrap');
+  if(shiftStatus!=='on'){wrap.innerHTML='';return;}
+  if(clocked){
+    const time=S.clockIns[key];
+    wrap.innerHTML=`<div class="clocked-in-badge">On Site<span class="clocked-in-time">${time}</span></div>`;
+  } else {
+    wrap.innerHTML=`<button class="clockin-btn" onclick="doClockIn('${p.id}')">Clock In</button>`;
+  }
+}
+
+function doClockIn(pilotId){
+  const t=today$();
+  const now=new Date().toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit',hour12:false});
+  S.clockIns[pilotId+'_'+t]=now;
+  const p=S.pilots.find(x=>x.id===pilotId);
+  renderClockIn(p);
+  renderPilotMonths(p);
+  toast('Clocked in at '+now);
+}
+
+function renderPilotMonths(p){
+  const now=new Date();
+  let html='';
+  for(let mi=0;mi<6;mi++){
+    const year=now.getFullYear()+Math.floor((now.getMonth()+mi)/12);
+    const month=(now.getMonth()+mi)%12;
+    const dim=new Date(year,month+1,0).getDate();
+    const firstDow=(new Date(year,month,1).getDay()+6)%7;
+    const t=today$();
+    let on=0,off=0,leave=0;
+    let cells='';
+    for(let i=0;i<firstDow;i++)cells+='<div class="day-cell om"></div>';
+    for(let d=1;d<=dim;d++){
+      const ds=fmt(new Date(year,month,d));
+      const s=getStatus(p,ds);
+      const isT=ds===t;
+      if(s==='on')on++;else if(s==='leave')leave++;else off++;
+      const lbl={on:'ON',off:'OFF',leave:'LEAVE',standby:'SB'}[s]||'OFF';
+      const clocked=s==='on'&&!!S.clockIns[p.id+'_'+ds];
+      cells+=`<div class="day-cell is-${s}${isT?' today-c':''}${clocked?' clocked-in':''}"><div class="day-num">${d}</div><div class="day-lbl">${clocked?'✓ ON':lbl}</div></div>`;
+    }
+    html+=`<div class="month-block">
+      <div class="month-block-hdr">${MONTHS_LONG[month]} ${year}<span>${on} on · ${off} off · ${leave} leave</span></div>
+      <div class="month-dow">${DAYS_SHORT.map(d=>`<div>${d}</div>`).join('')}</div>
+      <div class="month-cal">${cells}</div>
+    </div>`;
+  }
+  document.getElementById('pilot-months').innerHTML=html;
+}
+
+function renderPilotSidebar(p){
+  const now=new Date();
+  let on=0,off=0,leave=0;
+  for(let i=0;i<30;i++){const ds=fmt(addDays(now,i));const s=getStatus(p,ds);if(s==='on')on++;else if(s==='leave')leave++;else off++;}
+  document.getElementById('pl-summary').innerHTML=`
+    <div class="sum-row"><span class="sum-lbl">On Shift</span><span class="sum-val">${on} days</span></div>
+    <div class="sum-row"><span class="sum-lbl">Off Duty</span><span class="sum-val">${off} days</span></div>
+    <div class="sum-row"><span class="sum-lbl">On Leave</span><span class="sum-val">${leave} days</span></div>
+    <div class="sum-row"><span class="sum-lbl">Period</span><span class="sum-val" style="font-size:0.7rem;">Next 30 days</span></div>`;
+
+  // Company-wide + individual announcements for this pilot
+  const companyAnns=S.announcements.filter(a=>
+    a.type==='company'||(a.type==='pilot'&&a.recipient===p.id)
+  );
+  // Team announcements for this pilot's team
+  const teamAnns=S.announcements.filter(a=>a.type==='team'&&a.recipient===p.team);
+
+  const annHTML=items=>{
+    if(!items.length) return '<div style="padding:12px 14px;font-size:0.62rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim);">No announcements</div>';
+    return [...items].reverse().map(a=>`<div class="p-ann">
+      <div class="p-ann-title">${a.title}</div>
+      <div class="p-ann-text">${a.text}</div>
+      <div class="p-ann-date">${a.date} · ${a.type==='pilot'?'Personal message':a.recipientLabel||a.recipient}</div>
+    </div>`).join('');
+  };
+
+  document.getElementById('pl-team-ann-hdr').textContent=p.team+' — Team Announcements';
+  document.getElementById('pl-anns-company').innerHTML=annHTML(companyAnns);
+  document.getElementById('pl-anns-team').innerHTML=annHTML(teamAnns);
+}
+
+// ─────────────────────────────
+//  INIT
+// ─────────────────────────────
+seed();
+</script>
+</body>
+</html>
